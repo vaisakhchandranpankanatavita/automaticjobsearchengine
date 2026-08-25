@@ -62,9 +62,8 @@ export async function searchIndeedJobs(params: {
       await page.waitForSelector(indeedSelectors.searchResultCard, { timeout: 15000 }).catch(() => null);
 
       const cards = await page.$$(indeedSelectors.searchResultCard);
-      if (cards.length === 0) {
-        await saveDebugSnapshot(page, `search-page${pageIndex}`);
-      }
+      let extractedOnThisPage = 0;
+
       for (const card of cards) {
         const titleLink = await card.$(indeedSelectors.cardTitleLink);
         if (!titleLink) continue;
@@ -92,6 +91,17 @@ export async function searchIndeedJobs(params: {
           salaryText: salaryText ?? null,
           easyApply,
         });
+        extractedOnThisPage++;
+      }
+
+      console.log(
+        `[indeed-search] page ${pageIndex}: ${cards.length} card(s) matched, ${extractedOnThisPage} extracted`
+      );
+      if (extractedOnThisPage === 0) {
+        // Either the outer card selector matched nothing, or it matched
+        // cards but the inner title-link selector inside them didn't —
+        // both mean the selectors in indeed-selectors.ts are stale.
+        await saveDebugSnapshot(page, `search-page${pageIndex}`);
       }
 
       const nextLink = await page.$(indeedSelectors.nextPageLink);
