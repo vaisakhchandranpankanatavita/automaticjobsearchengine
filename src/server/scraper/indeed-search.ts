@@ -42,7 +42,12 @@ export async function searchIndeedJobs(params: {
   location?: string;
   maxPages?: number;
 }): Promise<ScrapedJobCard[]> {
-  const { query, location, maxPages = 2 } = params;
+  // maxPages defaults to 1: a second (paginated) request to Indeed is what
+  // triggered a Cloudflare bot-detection CAPTCHA during testing, while the
+  // very first request loaded normally. Stick to a single page per search
+  // to avoid tripping that wall; raise this only if you're prepared to
+  // handle CAPTCHAs (this project does not attempt to solve them).
+  const { query, location, maxPages = 1 } = params;
   const browser = await launchChromium({ headless: true });
   const results: ScrapedJobCard[] = [];
 
