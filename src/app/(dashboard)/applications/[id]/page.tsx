@@ -5,6 +5,7 @@ import { ApplicationStatusBadge, RunStatusBadge } from "@/components/application
 import { GenerateDocumentsButton } from "@/components/applications/generate-documents-button";
 import { ApplyActions } from "@/components/applications/apply-actions";
 import { StatusSelect } from "@/components/applications/status-select";
+import { OneClickApplyButton } from "@/components/applications/one-click-apply-button";
 
 export const dynamic = "force-dynamic";
 
@@ -47,6 +48,15 @@ export default async function ApplicationDetailPage({
           <StatusSelect applicationId={application.id} currentStatus={application.status} />
         </div>
       </div>
+
+      <section className="rounded-md border border-red-200 bg-red-50 p-4">
+        <h2 className="mb-1 text-sm font-semibold text-neutral-900">One-click apply</h2>
+        <p className="mb-3 text-xs text-neutral-600">
+          Generates documents (if missing) and submits this application end-to-end with no
+          review step. Use the sections below instead if you want to review before submitting.
+        </p>
+        <OneClickApplyButton applicationId={application.id} />
+      </section>
 
       <section className="rounded-md border border-neutral-200 bg-white p-4">
         <h2 className="mb-3 text-sm font-semibold text-neutral-900">Documents</h2>

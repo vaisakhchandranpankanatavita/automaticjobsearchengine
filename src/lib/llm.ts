@@ -72,6 +72,78 @@ function extractJson(text: string): unknown {
   return JSON.parse(match[0]);
 }
 
+const extractedProfileSchema = z.object({
+  fullName: z.string(),
+  email: z.string(),
+  phone: z.string().optional(),
+  location: z.string().optional(),
+  summary: z.string().optional(),
+  skills: z.array(z.string()),
+  experienceJson: z.array(
+    z.object({
+      company: z.string(),
+      title: z.string(),
+      location: z.string().optional(),
+      startDate: z.string(),
+      endDate: z.string().optional(),
+      bullets: z.array(z.string()),
+    })
+  ),
+  educationJson: z.array(
+    z.object({
+      school: z.string(),
+      degree: z.string(),
+      field: z.string().optional(),
+      startDate: z.string().optional(),
+      endDate: z.string().optional(),
+    })
+  ),
+  linksJson: z
+    .object({
+      linkedin: z.string().optional(),
+      github: z.string().optional(),
+      portfolio: z.string().optional(),
+    })
+    .optional(),
+});
+
+export type ExtractedProfile = z.infer<typeof extractedProfileSchema>;
+
+export async function extractProfileFromResumeText(
+  resumeText: string
+): Promise<ExtractedProfile> {
+  const client = getClient();
+  const message = await client.messages.create({
+    model: "claude-sonnet-5",
+    max_tokens: 2048,
+    system:
+      "You extract structured profile data from raw resume text. Only use information " +
+      "actually present in the text; never invent employers, dates, or skills. If a field " +
+      "isn't present, omit it (for optional fields) or make a reasonable best-effort read " +
+      "for required fields. Respond with ONLY a JSON object matching the given shape, no " +
+      "prose, no markdown fences.",
+    messages: [
+      {
+        role: "user",
+        content: JSON.stringify({
+          instructions:
+            "Return JSON: { fullName, email, phone?, location?, summary?, skills[], " +
+            "experienceJson: [{company,title,location?,startDate,endDate?,bullets[]}], " +
+            "educationJson: [{school,degree,field?,startDate?,endDate?}], " +
+            "linksJson?: {linkedin?,github?,portfolio?} }",
+          resumeText,
+        }),
+      },
+    ],
+  });
+
+  const textBlock = message.content.find((b) => b.type === "text");
+  if (!textBlock || textBlock.type !== "text") {
+    throw new Error("LLM did not return a text response");
+  }
+  return extractedProfileSchema.parse(extractJson(textBlock.text));
+}
+
 interface ProfileInput {
   fullName: string;
   email: string;
