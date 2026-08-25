@@ -1,9 +1,8 @@
-import { spawn } from "node:child_process";
-import path from "node:path";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { transitionApplicationStatus } from "@/lib/application-status";
+import { spawnWorker } from "@/lib/spawn-worker";
 
 const bodySchema = z.object({ confirm: z.boolean().optional().default(false) });
 
@@ -54,24 +53,11 @@ export async function POST(
 
   await transitionApplicationStatus(id, "APPLYING");
 
-  const workerPath = path.join(process.cwd(), "workers", "apply-runner.ts");
-  const child = spawn(
-    process.execPath,
-    [
-      "--import",
-      "tsx",
-      workerPath,
-      `--runId=${run.id}`,
-      confirm ? "--autoSubmit" : "",
-    ].filter(Boolean),
-    {
-      cwd: process.cwd(),
-      detached: true,
-      stdio: "ignore",
-      env: process.env,
-    }
+  const { logPath } = await spawnWorker(
+    "apply-runner.ts",
+    [`--runId=${run.id}`, confirm ? "--autoSubmit" : ""].filter(Boolean),
+    `apply-${run.id}`
   );
-  child.unref();
 
-  return NextResponse.json({ runId: run.id }, { status: 202 });
+  return NextResponse.json({ runId: run.id, logPath }, { status: 202 });
 }

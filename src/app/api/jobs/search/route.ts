@@ -1,8 +1,7 @@
-import { spawn } from "node:child_process";
-import path from "node:path";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
+import { spawnWorker } from "@/lib/spawn-worker";
 
 const bodySchema = z.object({
   query: z.string().min(1),
@@ -30,23 +29,11 @@ export async function POST(request: NextRequest) {
     data: { query, location, status: "RUNNING" },
   });
 
-  const workerPath = path.join(process.cwd(), "workers", "scrape-runner.ts");
-  const child = spawn(
-    process.execPath,
-    [
-      "--import",
-      "tsx",
-      workerPath,
-      `--runId=${run.id}`,
-    ],
-    {
-      cwd: process.cwd(),
-      detached: true,
-      stdio: "ignore",
-      env: process.env,
-    }
+  const { logPath } = await spawnWorker(
+    "scrape-runner.ts",
+    [`--runId=${run.id}`],
+    `scrape-${run.id}`
   );
-  child.unref();
 
-  return NextResponse.json({ runId: run.id }, { status: 202 });
+  return NextResponse.json({ runId: run.id, logPath }, { status: 202 });
 }
