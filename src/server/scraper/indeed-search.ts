@@ -1,5 +1,24 @@
+import { mkdir, writeFile } from "node:fs/promises";
+import path from "node:path";
 import { indeedSelectors } from "@/lib/indeed-selectors";
 import { launchChromium } from "@/lib/playwright-browser";
+
+// When a search finds nothing, Indeed's markup may have drifted from the
+// selectors in indeed-selectors.ts, or Indeed may be serving a different
+// page to automated traffic. Save what Playwright actually saw so it can be
+// inspected instead of guessing blind.
+async function saveDebugSnapshot(page: import("playwright").Page, label: string) {
+  try {
+    const dir = path.join(process.cwd(), "storage", "debug");
+    await mkdir(dir, { recursive: true });
+    const stamp = Date.now();
+    await writeFile(path.join(dir, `${label}-${stamp}.html`), await page.content());
+    await page.screenshot({ path: path.join(dir, `${label}-${stamp}.png`), fullPage: true });
+    console.log(`[indeed-search] saved debug snapshot: storage/debug/${label}-${stamp}.{html,png}`);
+  } catch (err) {
+    console.error("[indeed-search] failed to save debug snapshot", err);
+  }
+}
 
 export interface ScrapedJobCard {
   externalId: string;
@@ -43,6 +62,9 @@ export async function searchIndeedJobs(params: {
       await page.waitForSelector(indeedSelectors.searchResultCard, { timeout: 15000 }).catch(() => null);
 
       const cards = await page.$$(indeedSelectors.searchResultCard);
+      if (cards.length === 0) {
+        await saveDebugSnapshot(page, `search-page${pageIndex}`);
+      }
       for (const card of cards) {
         const titleLink = await card.$(indeedSelectors.cardTitleLink);
         if (!titleLink) continue;
