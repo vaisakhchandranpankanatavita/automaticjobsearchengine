@@ -3,8 +3,15 @@
 // scraping or Easy Apply breaks, this is the first file to check and fix.
 
 export const indeedSelectors = {
-  searchResultCard: 'div.job_seen_beacon, td.resultContent, [data-testid="slider_item"]',
-  cardTitleLink: 'h2.jobTitle a, a[data-testid="job-title"]',
+  // As of 2026-08, a real listing's per-job wrapper is div.cardOutline.tapItem.
+  // (job_seen_beacon / td.resultContent / [data-testid="slider_item"] are all
+  // nested *inside* that same wrapper — matching them separately triple-counts
+  // every listing, and slider_item also picks up unrelated "related jobs"
+  // carousel widgets mixed into the results page.)
+  searchResultCard: "div.cardOutline.tapItem",
+  // The title is now an <h3 class="jobTitle">, with the link carrying class
+  // "jcs-JobTitle" rather than a data-testid. Old selectors kept as fallback.
+  cardTitleLink: 'h3.jobTitle a, a.jcs-JobTitle, h2.jobTitle a, a[data-testid="job-title"]',
   cardCompany: '[data-testid="company-name"]',
   cardLocation: '[data-testid="text-location"]',
   cardSalary: '[data-testid="attribute_snippet_testid"]',
