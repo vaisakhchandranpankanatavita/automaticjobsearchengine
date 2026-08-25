@@ -1,4 +1,4 @@
-import { chromium } from "playwright";
+import { launchChromium } from "@/lib/playwright-browser";
 import { runEasyApply } from "./indeed-easy-apply";
 import type { ApplicantProfile } from "./form-filler";
 import type { FieldFillResult } from "./form-filler";
@@ -19,7 +19,7 @@ export async function runApplySession(params: {
   autoSubmit: boolean;
 }): Promise<ApplySessionResult> {
   const { jobUrl, profile, resumeFilePath, autoSubmit } = params;
-  const browser = await chromium.launch({ headless: true });
+  const browser = await launchChromium({ headless: true });
 
   try {
     const page = await browser.newPage();

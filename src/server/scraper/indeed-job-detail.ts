@@ -1,12 +1,12 @@
 import type { Browser } from "playwright";
-import { chromium } from "playwright";
 import { indeedSelectors } from "@/lib/indeed-selectors";
+import { launchChromium } from "@/lib/playwright-browser";
 
 export async function fetchIndeedJobDescription(
   url: string,
   browser?: Browser
 ): Promise<string> {
-  const ownBrowser = browser ?? (await chromium.launch({ headless: true }));
+  const ownBrowser = browser ?? (await launchChromium({ headless: true }));
 
   try {
     const page = await ownBrowser.newPage();

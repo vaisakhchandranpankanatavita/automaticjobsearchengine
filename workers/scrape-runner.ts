@@ -6,7 +6,7 @@ import { PrismaClient } from "@prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { searchIndeedJobs } from "../src/server/scraper/indeed-search";
 import { fetchIndeedJobDescription } from "../src/server/scraper/indeed-job-detail";
-import { chromium } from "playwright";
+import { launchChromium } from "../src/lib/playwright-browser";
 
 const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL });
 const prisma = new PrismaClient({ adapter });
@@ -45,7 +45,7 @@ async function main() {
     console.log(`[scrape-runner] found ${cards.length} listings, checking for new ones`);
 
     let newJobsCount = 0;
-    const browser = await chromium.launch({ headless: true });
+    const browser = await launchChromium({ headless: true });
 
     try {
       for (const card of cards) {

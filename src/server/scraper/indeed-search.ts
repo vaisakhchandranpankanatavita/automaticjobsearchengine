@@ -1,5 +1,5 @@
-import { chromium } from "playwright";
 import { indeedSelectors } from "@/lib/indeed-selectors";
+import { launchChromium } from "@/lib/playwright-browser";
 
 export interface ScrapedJobCard {
   externalId: string;
@@ -24,7 +24,7 @@ export async function searchIndeedJobs(params: {
   maxPages?: number;
 }): Promise<ScrapedJobCard[]> {
   const { query, location, maxPages = 2 } = params;
-  const browser = await chromium.launch({ headless: true });
+  const browser = await launchChromium({ headless: true });
   const results: ScrapedJobCard[] = [];
 
   try {
