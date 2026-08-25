@@ -1,4 +1,4 @@
-import { PDFParse } from "pdf-parse";
+import { getDocumentProxy, extractText } from "unpdf";
 import mammoth from "mammoth";
 
 export async function extractResumeText(
@@ -8,13 +8,9 @@ export async function extractResumeText(
   const lower = fileName.toLowerCase();
 
   if (lower.endsWith(".pdf")) {
-    const parser = new PDFParse({ data: buffer });
-    try {
-      const result = await parser.getText();
-      return result.text;
-    } finally {
-      await parser.destroy();
-    }
+    const pdf = await getDocumentProxy(new Uint8Array(buffer));
+    const { text } = await extractText(pdf, { mergePages: true });
+    return text;
   }
 
   if (lower.endsWith(".docx")) {
